@@ -1,0 +1,41 @@
+# Rust build output. Keep Cargo.lock tracked.
+_tools/target/
+
+# Python bytecode and caches.
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local environment files and secrets.
+.env
+.env.*
+!.env.example
+/secrets/
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local model checkpoints.
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# Local raster images and analysis/results. Keep these out of the source tree.
+/local-data/
+/local-results/
+/analysis.json
+/medical-image-graph.json
+/medical-image-graph.dot
+
+# Medical imaging formats that may contain identifiable data.
+*.dcm
+*.dicom
+*.ima
+*.nii
+*.nii.gz
+*.nrrd
+*.mha
+*.mhd

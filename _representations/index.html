@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>IWS | Medical Image Arsenal</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="graph_validation.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="IWS arsenal navigation">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">IWS</div>
+          <div class="brand-name">
+            <strong>Information Welfare System</strong>
+            <span>Independent Arsenal</span>
+          </div>
+        </div>
+
+        <p class="sidebar-label">Medical Image</p>
+        <nav class="session-list" aria-label="Workspace sections">
+          <a class="session-item is-active" href="#inference">
+            <span class="nav-mark" aria-hidden="true"></span>
+            <span>Analysis workspace</span>
+          </a>
+          <a class="session-item" href="#results">
+            <span class="nav-mark nav-mark-muted" aria-hidden="true"></span>
+            <span>Results</span>
+          </a>
+          <a class="session-item" href="#agent-handoff">
+            <span class="nav-mark nav-mark-muted" aria-hidden="true"></span>
+            <span>IWS Agent handoff</span>
+          </a>
+          <a class="session-item" href="#contract">
+            <span class="nav-mark nav-mark-muted" aria-hidden="true"></span>
+            <span>Evidence contract</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="local-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Local inference only</span>
+          </div>
+          <p>Images and checkpoint paths are not included in exported results.</p>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div class="breadcrumbs" aria-label="Breadcrumb">
+            <span>Arsenal</span>
+            <span class="crumb-divider" aria-hidden="true">/</span>
+            <strong>Medical Image</strong>
+          </div>
+          <div class="topbar-actions">
+            <span class="eyebrow">IPP 0.3.0</span>
+            <span class="connection-state" id="backend-status">
+              <span class="status-dot status-dot-waiting" aria-hidden="true"></span>
+              Checking local backend
+            </span>
+          </div>
+        </header>
+
+        <main class="workspace-panel">
+          <section class="panel-heading" id="inference">
+            <div>
+              <p class="eyebrow">IWS Arsenal / OpenMedical</p>
+              <h1>Medical Image Analysis</h1>
+              <p class="heading-copy">
+                Select the supported model, import a local chest X-ray, and inspect
+                the complete model result.
+              </p>
+            </div>
+            <span class="panel-emblem" aria-hidden="true">MI</span>
+          </section>
+
+          <section class="workflow-card" aria-labelledby="model-input-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Step 1</p>
+                <h2 id="model-input-title">Model and image</h2>
+              </div>
+              <span class="mono-label">PYTORCH_ENV</span>
+            </div>
+
+            <div class="workflow-grid">
+              <div class="form-field">
+                <label for="model-select">Model profile</label>
+                <select id="model-select" name="model">
+                  <option value="openmedical.convnext_tiny.v5">OpenMedical ConvNeXt-Tiny v5</option>
+                </select>
+                <p class="field-help">This is the single model exposed by the source project.</p>
+              </div>
+
+              <div class="form-field">
+                <label for="checkpoint-path">Optional checkpoint override</label>
+                <input
+                  id="checkpoint-path"
+                  name="checkpoint"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Leave blank to use OpenMedical's default search"
+                  aria-describedby="checkpoint-help"
+                >
+                <p class="field-help" id="checkpoint-help">
+                  Use only a trusted local <code>.pth</code> checkpoint compatible
+                  with this model. The path is never exported.
+                </p>
+              </div>
+
+              <div class="form-field image-field">
+                <label for="image-file">Chest X-ray image</label>
+                <div class="file-control">
+                  <input id="image-file" type="file" accept="image/*" hidden>
+                  <button class="panel-button" id="choose-image" type="button">Choose image</button>
+                  <span class="file-note" id="image-state">No image selected</span>
+                </div>
+                <p class="field-help">
+                  Local image only; maximum 20 MiB and 25 megapixels.
+                </p>
+              </div>
+
+              <div class="image-preview-wrap" id="image-preview-wrap" hidden>
+                <img id="image-preview" alt="Selected chest X-ray preview">
+                <button class="panel-button quiet-button" id="clear-image" type="button">Remove image</button>
+              </div>
+
+              <div class="analysis-actions">
+                <button class="panel-button" id="load-model-button" type="button" disabled>
+                  Load Model
+                </button>
+                <button class="panel-button primary-panel-button" id="analyze-button" type="button" disabled>
+                  Run Analysis
+                </button>
+                <span class="run-state" id="run-state" role="status" aria-live="polite">
+                  Start the Rust UI service to enable local inference.
+                </span>
+              </div>
+            </div>
+
+            <div class="import-divider">
+              <span>Or inspect an existing result</span>
+            </div>
+            <div class="import-actions">
+              <input id="graph-file" type="file" accept=".json,application/json" hidden>
+              <label class="panel-button" for="graph-file">Import graph JSON</label>
+              <button class="panel-button" id="clear-results" type="button" disabled>Clear results</button>
+              <span class="field-help">Accepts the IWS graph export produced by the Rust tool.</span>
+            </div>
+          </section>
+
+          <p class="live-status" id="live-status" role="status" aria-live="polite">
+            Waiting for a local model result.
+          </p>
+
+          <section class="results-workspace" id="results" hidden>
+            <div class="summary-grid" id="summary-grid" aria-label="Analysis summary">
+              <article class="summary-card">
+                <span class="eyebrow">Health index</span>
+                <strong id="health-index">--</strong>
+                <progress
+                  class="health-index-meter"
+                  id="health-index-meter"
+                  max="100"
+                  value="0"
+                  aria-label="Source model health index, 0 to 100"
+                  aria-valuetext="No source model value loaded"
+                >0%</progress>
+                <span class="summary-note">Source model value, 0-100</span>
+              </article>
+              <article class="summary-card risk-summary-card" id="risk-summary-card">
+                <span class="eyebrow">Risk level</span>
+                <strong class="risk-value" id="risk-level">--</strong>
+                <span class="summary-note">Copied from source result</span>
+              </article>
+              <article class="summary-card">
+                <span class="eyebrow">Positive</span>
+                <strong id="positive-count">--</strong>
+                <span class="summary-note">Model predictions</span>
+              </article>
+              <article class="summary-card">
+                <span class="eyebrow">Borderline</span>
+                <strong id="borderline-count">--</strong>
+                <span class="summary-note">Negative, probability &gt; 0.3</span>
+              </article>
+            </div>
+
+            <section class="model-summary" aria-labelledby="model-summary-title">
+              <div>
+                <p class="eyebrow">Loaded analysis</p>
+                <h2 id="model-summary-title">Model provenance</h2>
+              </div>
+              <dl class="model-facts" id="model-facts"></dl>
+            </section>
+
+            <section class="risk-panel" id="risk-panel" hidden aria-labelledby="risk-title">
+              <div>
+                <p class="eyebrow">Source risk notes</p>
+                <h2 id="risk-title">Review flags</h2>
+              </div>
+              <ul id="risk-details"></ul>
+            </section>
+
+            <section class="key-findings" aria-labelledby="key-findings-title">
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Priority view</p>
+                  <h2 id="key-findings-title">Positive and borderline model scores</h2>
+                </div>
+                <span class="panel-count" id="key-finding-count">0 items</span>
+              </div>
+              <div class="finding-card-grid" id="key-findings"></div>
+            </section>
+
+            <section class="findings-section" aria-labelledby="findings-title">
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Complete result</p>
+                  <h2 id="findings-title">Per-class assessments</h2>
+                </div>
+                <span class="panel-count" id="class-count">14 classes</span>
+              </div>
+              <div class="table-tools">
+                <label class="search-field">
+                  <span class="visually-hidden">Search pathology classes</span>
+                  <input id="class-search" type="search" placeholder="Search classes">
+                </label>
+                <label class="filter-field">
+                  <span class="visually-hidden">Filter by model status</span>
+                  <select id="status-filter">
+                    <option value="all">All statuses</option>
+                    <option value="positive">Positive</option>
+                    <option value="borderline">Borderline</option>
+                    <option value="negative">Negative</option>
+                  </select>
+                </label>
+              </div>
+              <div class="table-scroll">
+                <table class="findings-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Class</th>
+                      <th scope="col">Probability</th>
+                      <th scope="col">Threshold</th>
+                      <th scope="col">Prediction</th>
+                      <th scope="col">Confidence</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="findings-body"></tbody>
+                </table>
+              </div>
+              <p class="empty-filter" id="empty-filter" hidden>No classes match this filter.</p>
+            </section>
+
+            <section class="graph-section" aria-labelledby="graph-title">
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Relationship view</p>
+                  <h2 id="graph-title">Model assessment graph</h2>
+                </div>
+                <span class="panel-count" id="graph-count">0 nodes / 0 edges</span>
+              </div>
+              <div class="graph-frame" id="graph-frame">
+                <svg id="graph-svg" role="group" aria-label="Medical image model assessment graph"></svg>
+              </div>
+            </section>
+
+            <section class="handoff-section" id="agent-handoff" aria-labelledby="handoff-title">
+              <div class="handoff-copy">
+                <p class="eyebrow">External IWS Agent</p>
+                <h2 id="handoff-title">Structured analysis handoff</h2>
+                <p>
+                  This arsenal does not call an agent, dispatch to an agentic
+                  panel, or run an agentic loop. Copy or download the validated
+                  handoff for the outer IWS host to consume and route.
+                </p>
+              </div>
+              <div class="handoff-actions">
+                <button class="panel-button primary-panel-button" id="copy-handoff" type="button">Copy agent handoff</button>
+                <button class="panel-button" id="download-handoff" type="button">Download JSON</button>
+              </div>
+              <p class="handoff-status" id="handoff-status" role="status" aria-live="polite"></p>
+              <details class="handoff-json">
+                <summary>Inspect handoff contract</summary>
+                <pre id="handoff-preview"></pre>
+              </details>
+            </section>
+
+            <section class="contract-section" id="contract" aria-labelledby="contract-title">
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Evidence boundary</p>
+                  <h2 id="contract-title">Research-use output</h2>
+                </div>
+              </div>
+              <p>
+                Each <code>assesses</code> edge means the source model scored a
+                class. It does not represent causation, diagnosis, or a clinical
+                recommendation. Verify findings with a qualified radiologist.
+              </p>
+            </section>
+          </section>
+        </main>
+
+        <footer class="footer">
+          Local-only model workflow. This is not a medical device and does not
+          replace review by a qualified radiologist.
+        </footer>
+      </section>
+
+      <aside class="details-panel" aria-label="Selected graph item details">
+        <div class="details-heading">
+          <span>Selected item</span>
+          <span class="mono-label" id="selection-kind">NONE</span>
+        </div>
+        <section class="runtime-card" id="details-card">
+          <div class="runtime-card-top">
+            <div class="runtime-icon" aria-hidden="true">I</div>
+            <span class="runtime-badge"><span class="status-dot" aria-hidden="true"></span>LOCAL</span>
+          </div>
+          <h2 id="details-title">No analysis loaded</h2>
+          <p id="details-description">Select a local image to run analysis or import an existing graph.</p>
+          <div class="runtime-divider"></div>
+          <dl class="runtime-facts" id="details-facts"></dl>
+        </section>
+        <section class="details-section">
+          <div class="details-section-title">
+            <span>Model status</span>
+            <span class="mono-label" id="model-state-label">WAITING</span>
+          </div>
+          <p class="model-state-copy" id="model-state-copy">
+            The Rust service will use the configured pytorch_env for inference.
+          </p>
+        </section>
+        <section class="details-section">
+          <div class="details-section-title">
+            <span>Assessment status</span>
+            <span class="mono-label">MODEL OUTPUT</span>
+          </div>
+          <ul class="legend-list">
+            <li><span class="legend-dot positive"></span><span>Positive prediction</span></li>
+            <li><span class="legend-dot borderline"></span><span>Borderline score</span></li>
+            <li><span class="legend-dot negative"></span><span>Negative prediction</span></li>
+          </ul>
+        </section>
+        <p class="panel-disclaimer">
+          Model results are research outputs. Images, local paths, and identifiers
+          are excluded from the exported handoff.
+        </p>
+      </aside>
+    </div>
+  </body>
+</html>
