@@ -39,3 +39,14 @@ __pycache__/
 *.nrrd
 *.mha
 *.mhd
+
+# Rust build output at any level.
+target/
+
+# Rust runtime state.
+runtime/
+
+# Python virtual environments.
+.venv/
+venv/
+env/
